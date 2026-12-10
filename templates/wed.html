@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="vi" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Theo Dõi Tĩnh Mạch - Final Version</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
+    <style>
+        [data-bs-theme="dark"] body { background-color: #121116; color: #e0e0e0; }
+        [data-bs-theme="dark"] .navbar { background-color: #1b1a20 !important; border-bottom: 1px solid #2c2a33 !important; }
+        [data-bs-theme="dark"] .o-nguyen-to, [data-bs-theme="dark"] .card-them-may { background-color: #1b1a20 !important; border-color: #2c2a33; }
+        [data-bs-theme="dark"] .modal-content { background-color: #1b1a20; border: 1px solid #333; }
+        [data-bs-theme="dark"] .form-control { background-color: #2a2831; border-color: #3f3c4a; color: #fff; }
+        [data-bs-theme="dark"] .text-muted { color: #adb5bd !important; }
+
+        .thanh-tim-kiem { display: flex; align-items: center; border: 1px solid #ced4da; border-radius: 8px; padding: 0 15px; transition: 0.3s; }
+        [data-bs-theme="dark"] .thanh-tim-kiem { border-color: #3f3c4a; background-color: #2a2831; }
+        .thanh-tim-kiem input { border: none !important; box-shadow: none !important; background: transparent !important; color: inherit; }
+        
+        #icon-sun, #icon-moon { transition: 0.3s; }
+        [data-bs-theme="light"] #icon-sun { color: #ffc107 !important; text-shadow: 0 0 5px rgba(255,193,7,0.5); }
+        [data-bs-theme="light"] #icon-moon { color: #dee2e6 !important; }
+        [data-bs-theme="dark"] #icon-sun { color: #495057 !important; }
+        [data-bs-theme="dark"] #icon-moon { color: #9b59b6 !important; text-shadow: 0 0 8px rgba(155,89,182,0.6); }
+
+        .card-them-may { border: 2px dashed #6c757d; border-radius: 12px; height: 100%; min-height: 250px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.3s ease; }
+        .card-them-may:hover { border-color: #adb5bd; background-color: rgba(108,117,125,0.05); transform: translateY(-3px); }
+        .cong-trung-tinh { position: relative; width: 50px; height: 50px; }
+        .cong-trung-tinh::before { content: ""; position: absolute; top: 0; left: 21px; width: 8px; height: 50px; background: #6c757d; border-radius: 2px; transition: 0.2s; }
+        .cong-trung-tinh::after { content: ""; position: absolute; top: 21px; left: 0; width: 50px; height: 8px; background: #6c757d; border-radius: 2px; transition: 0.2s; }
+        
+        .o-nguyen-to { border: 1px solid #6c757d; border-radius: 12px; padding: 15px; height: 100%; transition: 0.3s ease; }
+        .o-nguyen-to:hover { box-shadow: 0 8px 15px rgba(0,0,0,0.1) !important; transform: translateY(-3px); }
+        .so-giot-khung { font-size: 4.5rem; font-weight: 900; color: #198754; line-height: 1; }
+        .dropdown-toggle::after { display: none; }
+
+        @keyframes mocRa { from { opacity: 0; transform: translateY(20px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        .hieu-ung-moc { animation: mocRa 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+    </style>
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar navbar-expand-lg mb-4 py-3">
+        <div class="container-fluid d-flex justify-content-between align-items-center">
+            <div class="fw-bold text-secondary fs-4" style="width: 250px;">
+                <i class="bi bi-droplet-half me-2"></i>IV-SYSTEM
+            </div>
+            <div class="thanh-tim-kiem flex-grow-1 mx-3" style="max-width: 500px;">
+                <i class="bi bi-search"></i>
+                <input type="text" id="oTimKiem" onkeyup="timKiemBenhNhan()" class="form-control py-2" placeholder="Tìm tên, giường, khoa, phòng...">
+            </div>
+            <div class="d-flex align-items-center justify-content-end" style="width: 250px;">
+                <i class="bi bi-sun-fill fs-4 me-2" id="icon-sun"></i>
+                <div class="form-check form-switch fs-4 mb-0">
+                    <input class="form-check-input shadow-none" type="checkbox" id="themeSwitch" onchange="doiGiaoDien()" style="cursor: pointer;">
+                </div>
+                <i class="bi bi-moon-stars-fill fs-4 ms-1" id="icon-moon"></i>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN GRID -->
+    <div class="container">
+        <div class="row" id="danh-sach-may">
+            
+            <div class="col-md-4 col-sm-6 mb-4 card-goc">
+                <div class="card-them-may" data-bs-toggle="modal" data-bs-target="#boxThemBenhNhan">
+                    <div class="cong-trung-tinh"></div>
+                </div>
+            </div>
+
+            <!-- Ô MẪU -->
+            <div class="col-md-4 col-sm-6 mb-4 the-may hieu-ung-moc">
+                <div class="o-nguyen-to text-center shadow-sm position-relative">
+                    
+                    <!-- Dòng Khoa/Phòng -->
+                    <div class="text-start mb-1 small fw-bold text-muted">
+                        <i class="bi bi-hospital me-1"></i>Khoa: <span class="dt-khoa">Hồi sức</span> - P.<span class="dt-phong">204</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-start border-bottom pb-2 mb-3">
+                        <h5 class="fw-bold mb-0 mt-1 text-secondary">
+                            <i class="bi bi-person-fill me-1"></i>Giường <span class="dt-giuong">12</span>: <span class="dt-ten">Văn A</span>
+                        </h5>
+                        <div class="dropdown">
+                            <button class="btn btn-sm text-secondary p-0 border-0 fs-5 dropdown-toggle" data-bs-toggle="dropdown">
+                                <i class="bi bi-three-dots-vertical"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow">
+                                <li><a class="dropdown-item" href="#" onclick="moHopThoaiSua(this)"><i class="bi bi-pencil-square me-2 text-primary"></i>Chỉnh sửa</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-danger fw-bold" href="#" onclick="xoaMay(this)"><i class="bi bi-trash3-fill me-2"></i>Hủy gán máy</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="so-giot-khung dt-giot">180</div>
+                    <p class="text-muted fw-bold mb-3">giọt/phút</p>
+                    
+                    <!-- Footer thẻ chia 2 cột -->
+                    <div class="d-flex justify-content-between border-top pt-2 fw-bold small">
+                        <span class="text-secondary"><i class="bi bi-speedometer2 me-1"></i>V = <span class="dt-tocdo">120</span> g/p</span>
+                        <span class="text-secondary"><i class="bi bi-wifi me-1"></i><span class="dt-ip">192.168.1.50</span></span>
+                    </div>
+                    <div class="text-danger fw-bold text-end mt-1 small">
+                        <i class="bi bi-clock-history me-1"></i>Dự kiến hết: <span class="dt-thoigian">45 phút</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- BOX GÁN MÁY MỚI -->
+    <div class="modal fade" id="boxThemBenhNhan" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold text-secondary"><i class="bi bi-cpu-fill me-2"></i>GÁN MÁY MỚI</h5>
+                    <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row mt-2">
+                        <div class="col-6 mb-3">
+                            <label class="fw-bold text-muted small mb-1">KHOA TRỰC</label>
+                            <input type="text" id="inputKhoa" class="form-control shadow-none" placeholder="Vd: Hồi sức">
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="fw-bold text-muted small mb-1">SỐ PHÒNG</label>
+                            <input type="text" id="inputPhong" class="form-control shadow-none" placeholder="Vd: 204">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-8 mb-3">
+                            <label class="fw-bold text-muted small mb-1">TÊN BỆNH NHÂN</label>
+                            <input type="text" id="inputTen" class="form-control shadow-none" placeholder="Nhập họ tên...">
+                        </div>
+                        <div class="col-4 mb-3">
+                            <label class="fw-bold text-muted small mb-1">GIƯỜNG</label>
+                            <input type="text" id="inputGiuong" class="form-control shadow-none" placeholder="Số...">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="fw-bold text-muted small mb-1">MÃ MÁY (IP)</label>
+                            <input type="text" id="inputIP" class="form-control shadow-none" placeholder="192.168.x.x">
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="fw-bold text-muted small mb-1">DỰ KIẾN HẾT</label>
+                            <input type="text" id="inputThoiGian" class="form-control shadow-none" placeholder="Vd: 45 phút">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="button" class="btn btn-secondary w-100 fw-bold" onclick="themMayMoi()"><i class="bi bi-plus-circle me-2"></i>TẠO MỚI</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOX CHỈNH SỬA -->
+    <div class="modal fade" id="boxSuaBenhNhan" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold text-primary"><i class="bi bi-pencil-square me-2"></i>CHỈNH SỬA THÔNG TIN</h5>
+                    <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row mt-2">
+                        <div class="col-6 mb-3">
+                            <label class="fw-bold text-muted small mb-1">KHOA TRỰC</label>
+                            <input type="text" id="editKhoa" class="form-control shadow-none">
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="fw-bold text-muted small mb-1">SỐ PHÒNG</label>
+                            <input type="text" id="editPhong" class="form-control shadow-none">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-8 mb-3">
+                            <label class="fw-bold text-muted small mb-1">TÊN BỆNH NHÂN</label>
+                            <input type="text" id="editTen" class="form-control shadow-none">
+                        </div>
+                        <div class="col-4 mb-3">
+                            <label class="fw-bold text-muted small mb-1">GIƯỜNG</label>
+                            <input type="text" id="editGiuong" class="form-control shadow-none">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="fw-bold text-muted small mb-1">MÃ MÁY (IP)</label>
+                            <input type="text" id="editIP" class="form-control shadow-none">
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="fw-bold text-muted small mb-1">DỰ KIẾN HẾT</label>
+                            <input type="text" id="editThoiGian" class="form-control shadow-none">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="button" class="btn btn-primary w-100 fw-bold" onclick="luuChinhSua()"><i class="bi bi-floppy-fill me-2"></i>LƯU THAY ĐỔI</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function doiGiaoDien() {
+            let htmlTag = document.documentElement;
+            htmlTag.setAttribute('data-bs-theme', htmlTag.getAttribute('data-bs-theme') === 'light' ? 'dark' : 'light');
+        }
+
+        function xoaMay(nutBam) {
+            if(confirm("Xác nhận gỡ máy đo này khỏi hệ thống?")) {
+                let theMay = nutBam.closest('.the-may');
+                theMay.style.transform = "scale(0)";
+                theMay.style.opacity = "0";
+                setTimeout(() => theMay.remove(), 300);
+            }
+        }
+
+        function timKiemBenhNhan() {
+            let tuKhoa = document.getElementById('oTimKiem').value.toLowerCase();
+            document.querySelectorAll('.the-may').forEach(the => {
+                let text = the.innerText.toLowerCase();
+                the.style.display = text.includes(tuKhoa) ? "block" : "none";
+            });
+        }
+
+        function themMayMoi() {
+            let khoa = document.getElementById('inputKhoa').value;
+            let phong = document.getElementById('inputPhong').value;
+            let ten = document.getElementById('inputTen').value;
+            let giuong = document.getElementById('inputGiuong').value;
+            let ip = document.getElementById('inputIP').value;
+            let thoiGian = document.getElementById('inputThoiGian').value;
+
+            if(!ten || !giuong) { alert("Ít nhất phải có Tên và Giường!"); return; }
+
+            let khungMoi = `
+            <div class="col-md-4 col-sm-6 mb-4 the-may hieu-ung-moc">
+                <div class="o-nguyen-to text-center shadow-sm position-relative">
+                    <div class="text-start mb-1 small fw-bold text-muted">
+                        <i class="bi bi-hospital me-1"></i>Khoa: <span class="dt-khoa">${khoa}</span> - P.<span class="dt-phong">${phong}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-start border-bottom pb-2 mb-3">
+                        <h5 class="fw-bold mb-0 mt-1 text-secondary">
+                            <i class="bi bi-person-fill me-1"></i>Giường <span class="dt-giuong">${giuong}</span>: <span class="dt-ten">${ten}</span>
+                        </h5>
+                        <div class="dropdown">
+                            <button class="btn btn-sm text-secondary p-0 border-0 fs-5 dropdown-toggle" data-bs-toggle="dropdown">
+                                <i class="bi bi-three-dots-vertical"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow">
+                                <li><a class="dropdown-item" href="#" onclick="moHopThoaiSua(this)"><i class="bi bi-pencil-square me-2 text-primary"></i>Chỉnh sửa</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-danger fw-bold" href="#" onclick="xoaMay(this)"><i class="bi bi-trash3-fill me-2"></i>Hủy gán máy</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="so-giot-khung dt-giot">0</div>
+                    <p class="text-muted fw-bold mb-3">giọt/giây</p>
+                    <div class="d-flex justify-content-between border-top pt-2 fw-bold small">
+                        <span class="text-secondary"><i class="bi bi-speedometer2 me-1"></i>V = <span class="dt-tocdo">0</span> g/p</span>
+                        <span class="text-secondary"><i class="bi bi-wifi me-1"></i><span class="dt-ip">${ip}</span></span>
+                    </div>
+                    <div class="text-danger fw-bold text-end mt-1 small">
+                        <i class="bi bi-clock-history me-1"></i>Dự kiến hết: <span class="dt-thoigian">${thoiGian}</span>
+                    </div>
+                </div>
+            </div>`;
+
+            document.querySelector('.card-goc').insertAdjacentHTML('afterend', khungMoi);
+
+            // Xóa form
+            document.querySelectorAll('#boxThemBenhNhan input').forEach(input => input.value = '');
+            bootstrap.Modal.getInstance(document.getElementById('boxThemBenhNhan')).hide();
+        }
+
+        let theDangSua = null;
+
+        function moHopThoaiSua(nutBam) {
+            theDangSua = nutBam.closest('.the-may');
+            
+            document.getElementById('editKhoa').value = theDangSua.querySelector('.dt-khoa').innerText;
+            document.getElementById('editPhong').value = theDangSua.querySelector('.dt-phong').innerText;
+            document.getElementById('editTen').value = theDangSua.querySelector('.dt-ten').innerText;
+            document.getElementById('editGiuong').value = theDangSua.querySelector('.dt-giuong').innerText;
+            document.getElementById('editIP').value = theDangSua.querySelector('.dt-ip').innerText;
+            document.getElementById('editThoiGian').value = theDangSua.querySelector('.dt-thoigian').innerText;
+
+            new bootstrap.Modal(document.getElementById('boxSuaBenhNhan')).show();
+        }
+
+        function luuChinhSua() {
+            if(!theDangSua) return;
+
+            theDangSua.querySelector('.dt-khoa').innerText = document.getElementById('editKhoa').value;
+            theDangSua.querySelector('.dt-phong').innerText = document.getElementById('editPhong').value;
+            theDangSua.querySelector('.dt-ten').innerText = document.getElementById('editTen').value;
+            theDangSua.querySelector('.dt-giuong').innerText = document.getElementById('editGiuong').value;
+            theDangSua.querySelector('.dt-ip').innerText = document.getElementById('editIP').value;
+            theDangSua.querySelector('.dt-thoigian').innerText = document.getElementById('editThoiGian').value;
+
+            bootstrap.Modal.getInstance(document.getElementById('boxSuaBenhNhan')).hide();
+        }
+    </script>
+</body>
+</html>
