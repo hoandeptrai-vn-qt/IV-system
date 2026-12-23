@@ -74,45 +74,6 @@
                 </div>
             </div>
 
-            <!-- Ô MẪU -->
-            <div class="col-md-4 col-sm-6 mb-4 the-may hieu-ung-moc">
-                <div class="o-nguyen-to text-center shadow-sm position-relative">
-                    
-                    <!-- Dòng Khoa/Phòng -->
-                    <div class="text-start mb-1 small fw-bold text-muted">
-                        <i class="bi bi-hospital me-1"></i>Khoa: <span class="dt-khoa">Hồi sức</span> - P.<span class="dt-phong">204</span>
-                    </div>
-
-                    <div class="d-flex justify-content-between align-items-start border-bottom pb-2 mb-3">
-                        <h5 class="fw-bold mb-0 mt-1 text-secondary">
-                            <i class="bi bi-person-fill me-1"></i>Giường <span class="dt-giuong">12</span>: <span class="dt-ten">Văn A</span>
-                        </h5>
-                        <div class="dropdown">
-                            <button class="btn btn-sm text-secondary p-0 border-0 fs-5 dropdown-toggle" data-bs-toggle="dropdown">
-                                <i class="bi bi-three-dots-vertical"></i>
-                            </button>
-                            <ul class="dropdown-menu dropdown-menu-end shadow">
-                                <li><a class="dropdown-item" href="#" onclick="moHopThoaiSua(this)"><i class="bi bi-pencil-square me-2 text-primary"></i>Chỉnh sửa</a></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item text-danger fw-bold" href="#" onclick="xoaMay(this)"><i class="bi bi-trash3-fill me-2"></i>Hủy gán máy</a></li>
-                            </ul>
-                        </div>
-                    </div>
-                    
-                    <div class="so-giot-khung dt-giot">180</div>
-                    <p class="text-muted fw-bold mb-3">giọt/phút</p>
-                    
-                    <!-- Footer thẻ chia 2 cột -->
-                    <div class="d-flex justify-content-between border-top pt-2 fw-bold small">
-                        <span class="text-secondary"><i class="bi bi-speedometer2 me-1"></i>V = <span class="dt-tocdo">120</span> g/p</span>
-                        <span class="text-secondary"><i class="bi bi-wifi me-1"></i><span class="dt-ip">192.168.1.50</span></span>
-                    </div>
-                    <div class="text-danger fw-bold text-end mt-1 small">
-                        <i class="bi bi-clock-history me-1"></i>Dự kiến hết: <span class="dt-thoigian">45 phút</span>
-                    </div>
-                </div>
-            </div>
-
         </div>
     </div>
 
@@ -147,8 +108,8 @@
                     </div>
                     <div class="row">
                         <div class="col-6 mb-3">
-                            <label class="fw-bold text-muted small mb-1">MÃ MÁY (IP)</label>
-                            <input type="text" id="inputIP" class="form-control shadow-none" placeholder="192.168.x.x">
+                            <label class="fw-bold text-muted small mb-1">MÃ MÁY</label>
+                            <input type="text" id="inputIP" class="form-control shadow-none" placeholder="IV-A1B2C3">
                         </div>
                         <div class="col-6 mb-3">
                             <label class="fw-bold text-muted small mb-1">DỰ KIẾN HẾT</label>
@@ -194,7 +155,7 @@
                     </div>
                     <div class="row">
                         <div class="col-6 mb-3">
-                            <label class="fw-bold text-muted small mb-1">MÃ MÁY (IP)</label>
+                            <label class="fw-bold text-muted small mb-1">MÃ MÁY</label>
                             <input type="text" id="editIP" class="form-control shadow-none">
                         </div>
                         <div class="col-6 mb-3">
@@ -211,6 +172,41 @@
     </div>
 
     <script>
+
+        // ===== LƯU THẺ TRÊN TRÌNH DUYỆT + NHẬN DỮ LIỆU MÁY =====
+        const O = {khoa:'inputKhoa', phong:'inputPhong', ten:'inputTen', giuong:'inputGiuong', ip:'inputIP'};
+        const TT = {'CHO':'Đang chờ', 'DANG TRUYEN':'Đang truyền', 'SAP HET':'SẮP HẾT', 'HET DICH':'HẾT DỊCH', 'NGUNG CHAY':'NGỪNG CHẢY'};
+
+        function luuThe() {
+            const ds = [...document.querySelectorAll('.the-may')].map(t =>
+                Object.fromEntries(Object.keys(O).map(k => [k, t.querySelector('.dt-' + k).textContent])));
+            localStorage.setItem('iv-the', JSON.stringify(ds));
+        }
+
+        function napThe() {
+            JSON.parse(localStorage.getItem('iv-the') || '[]').reverse().forEach(d => {
+                for (const k in O) document.getElementById(O[k]).value = d[k];
+                themMayMoi();
+            });
+        }
+
+        async function capNhat() {
+            let may = {};
+            try { may = await (await fetch('/api/data', {cache: 'no-store'})).json(); } catch (e) {}
+            document.querySelectorAll('.the-may').forEach(t => {
+                const d = may[t.querySelector('.dt-ip').textContent.trim().toUpperCase()];
+                const ghi = (c, v) => t.querySelector(c).textContent = v;
+                const tt = t.querySelector('.dt-tt');
+                const mat = !d || d.tre > 15;
+                ghi('.dt-giot', mat ? '--' : d.giot_phut);
+                ghi('.dt-tocdo', mat ? '--' : d.ml_gio);
+                ghi('.dt-thoigian', mat || d.phut_con < 0 ? '--' : d.phut_con + ' phút');
+                const nguy = mat || ['SAP HET', 'HET DICH', 'NGUNG CHAY'].includes(d.trang_thai);
+                tt.textContent = mat ? 'MẤT KẾT NỐI' : (TT[d.trang_thai] || d.trang_thai) + ' · còn ' + d.con_lai_ml + ' ml';
+                tt.className = 'dt-tt fw-bold small text-start mt-1 ' + (nguy ? 'text-danger' : 'text-success');
+            });
+        }
+
         function doiGiaoDien() {
             let htmlTag = document.documentElement;
             htmlTag.setAttribute('data-bs-theme', htmlTag.getAttribute('data-bs-theme') === 'light' ? 'dark' : 'light');
@@ -221,7 +217,7 @@
                 let theMay = nutBam.closest('.the-may');
                 theMay.style.transform = "scale(0)";
                 theMay.style.opacity = "0";
-                setTimeout(() => theMay.remove(), 300);
+                setTimeout(() => { theMay.remove(); luuThe(); }, 300);
             }
         }
 
@@ -238,20 +234,21 @@
             let phong = document.getElementById('inputPhong').value;
             let ten = document.getElementById('inputTen').value;
             let giuong = document.getElementById('inputGiuong').value;
-            let ip = document.getElementById('inputIP').value;
+            let ip = document.getElementById('inputIP').value.trim().toUpperCase();
             let thoiGian = document.getElementById('inputThoiGian').value;
 
             if(!ten || !giuong) { alert("Ít nhất phải có Tên và Giường!"); return; }
 
+            const an = x => x.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
             let khungMoi = `
             <div class="col-md-4 col-sm-6 mb-4 the-may hieu-ung-moc">
                 <div class="o-nguyen-to text-center shadow-sm position-relative">
                     <div class="text-start mb-1 small fw-bold text-muted">
-                        <i class="bi bi-hospital me-1"></i>Khoa: <span class="dt-khoa">${khoa}</span> - P.<span class="dt-phong">${phong}</span>
+                        <i class="bi bi-hospital me-1"></i>Khoa: <span class="dt-khoa">${an(khoa)}</span> - P.<span class="dt-phong">${an(phong)}</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-start border-bottom pb-2 mb-3">
                         <h5 class="fw-bold mb-0 mt-1 text-secondary">
-                            <i class="bi bi-person-fill me-1"></i>Giường <span class="dt-giuong">${giuong}</span>: <span class="dt-ten">${ten}</span>
+                            <i class="bi bi-person-fill me-1"></i>Giường <span class="dt-giuong">${an(giuong)}</span>: <span class="dt-ten">${an(ten)}</span>
                         </h5>
                         <div class="dropdown">
                             <button class="btn btn-sm text-secondary p-0 border-0 fs-5 dropdown-toggle" data-bs-toggle="dropdown">
@@ -265,22 +262,25 @@
                         </div>
                     </div>
                     <div class="so-giot-khung dt-giot">0</div>
-                    <p class="text-muted fw-bold mb-3">giọt/giây</p>
+                    <p class="text-muted fw-bold mb-3">giọt/phút</p>
                     <div class="d-flex justify-content-between border-top pt-2 fw-bold small">
-                        <span class="text-secondary"><i class="bi bi-speedometer2 me-1"></i>V = <span class="dt-tocdo">0</span> g/p</span>
-                        <span class="text-secondary"><i class="bi bi-wifi me-1"></i><span class="dt-ip">${ip}</span></span>
+                        <span class="text-secondary"><i class="bi bi-speedometer2 me-1"></i>V = <span class="dt-tocdo">0</span> ml/h</span>
+                        <span class="text-secondary"><i class="bi bi-cpu me-1"></i><span class="dt-ip">${an(ip)}</span></span>
                     </div>
+                    <div class="dt-tt fw-bold small text-start mt-1 text-muted">Chưa có dữ liệu</div>
                     <div class="text-danger fw-bold text-end mt-1 small">
-                        <i class="bi bi-clock-history me-1"></i>Dự kiến hết: <span class="dt-thoigian">${thoiGian}</span>
+                        <i class="bi bi-clock-history me-1"></i>Dự kiến hết: <span class="dt-thoigian">${an(thoiGian)}</span>
                     </div>
                 </div>
             </div>`;
 
             document.querySelector('.card-goc').insertAdjacentHTML('afterend', khungMoi);
 
+            luuThe();
+
             // Xóa form
             document.querySelectorAll('#boxThemBenhNhan input').forEach(input => input.value = '');
-            bootstrap.Modal.getInstance(document.getElementById('boxThemBenhNhan')).hide();
+            bootstrap.Modal.getInstance(document.getElementById('boxThemBenhNhan'))?.hide();
         }
 
         let theDangSua = null;
@@ -308,8 +308,13 @@
             theDangSua.querySelector('.dt-ip').innerText = document.getElementById('editIP').value;
             theDangSua.querySelector('.dt-thoigian').innerText = document.getElementById('editThoiGian').value;
 
+            luuThe();
             bootstrap.Modal.getInstance(document.getElementById('boxSuaBenhNhan')).hide();
         }
+
+        napThe();
+        capNhat();
+        setInterval(capNhat, 2000);
     </script>
 </body>
 </html>
